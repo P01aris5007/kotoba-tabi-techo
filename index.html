@@ -1,0 +1,3225 @@
+<!--
+  ことば旅手帳
+  version: v0.1
+  date: 2026-08-14
+  changelog: 初版。ワードバスケット／ひらがじゃんの記録、旅のことば、
+             戦績、最終結果、バックアップ、直前記録の取消に対応。
+-->
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#f5c842">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ことば旅手帳">
+  <meta name="format-detection" content="telephone=no">
+  <title>ことば旅手帳</title>
+  <style>
+    :root {
+      --sun: #f5c842;
+      --sun-dark: #d99b16;
+      --orange: #ed8c32;
+      --orange-soft: #fff0d7;
+      --cream: #fffaf0;
+      --paper: #fffdf7;
+      --green: #3f8b5d;
+      --green-dark: #276442;
+      --green-soft: #e8f4e9;
+      --ink: #302d29;
+      --muted: #746c61;
+      --line: #ded4c2;
+      --danger: #b63d36;
+      --danger-soft: #fdebe8;
+      --blue: #356a87;
+      --shadow: 0 4px 14px rgba(83, 62, 24, .12);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      min-height: 100%;
+      background: #f1d36e;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 14% 4%, rgba(255,255,255,.58) 0 4px, transparent 5px),
+        radial-gradient(circle at 84% 18%, rgba(255,255,255,.38) 0 3px, transparent 4px),
+        linear-gradient(155deg, #f8dd75 0%, #efbf3f 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI",
+        "Yu Gothic", Meiryo, sans-serif;
+      font-size: 17px;
+      line-height: 1.55;
+      overscroll-behavior-y: none;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button, label, select {
+      touch-action: manipulation;
+    }
+
+    button {
+      border: 0;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 4px solid rgba(53, 106, 135, .32);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 720px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: var(--cream);
+      box-shadow: 0 0 32px rgba(64, 45, 10, .17);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .app-header {
+      min-height: 64px;
+      padding: calc(9px + env(safe-area-inset-top)) 14px 9px;
+      display: grid;
+      grid-template-columns: 48px 1fr 48px;
+      align-items: center;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 250, 240, .96);
+      border-bottom: 1px solid rgba(119, 96, 52, .14);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      text-align: center;
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 900;
+      letter-spacing: .04em;
+      white-space: nowrap;
+    }
+
+    .brand-subtitle {
+      margin: -2px 0 0;
+      color: var(--muted);
+      font-size: .68rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      width: 48px;
+      min-height: 48px;
+      border-radius: 15px;
+      background: #fff5ce;
+      color: var(--ink);
+      font-size: 1.25rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .screen {
+      display: none;
+      padding: 18px 16px calc(104px + env(safe-area-inset-bottom));
+      min-height: calc(100dvh - 64px);
+      animation: page-in .18s ease-out;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes page-in {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-heading {
+      margin: 0 0 5px;
+      font-size: 1.58rem;
+      line-height: 1.28;
+      font-weight: 950;
+      letter-spacing: .02em;
+    }
+
+    .page-lead {
+      margin: 0 0 17px;
+      color: var(--muted);
+      font-size: .92rem;
+      font-weight: 650;
+    }
+
+    .eyebrow {
+      margin: 0 0 5px;
+      color: var(--sun-dark);
+      font-size: .76rem;
+      font-weight: 900;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .card {
+      margin: 0 0 14px;
+      padding: 17px;
+      border: 1px solid rgba(112, 91, 49, .16);
+      border-radius: var(--radius);
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .card.compact {
+      padding: 13px 15px;
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 1.04rem;
+      font-weight: 900;
+    }
+
+    .note-card {
+      position: relative;
+      overflow: hidden;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0,
+          transparent 31px,
+          rgba(77, 132, 156, .11) 32px
+        ),
+        var(--paper);
+    }
+
+    .note-card::before {
+      content: "";
+      position: absolute;
+      left: 27px;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(218, 87, 66, .17);
+      pointer-events: none;
+    }
+
+    .note-card > * {
+      position: relative;
+    }
+
+    .hero {
+      padding: 18px 18px 17px;
+      overflow: hidden;
+      position: relative;
+      background: linear-gradient(145deg, #fff4b7 0%, #ffd562 100%);
+      border-color: rgba(151, 103, 12, .17);
+    }
+
+    .hero::after {
+      content: "旅";
+      position: absolute;
+      right: -8px;
+      bottom: -32px;
+      color: rgba(132, 83, 5, .075);
+      font-size: 8rem;
+      font-weight: 950;
+      line-height: 1;
+      transform: rotate(-8deg);
+    }
+
+    .hero h1 {
+      margin: 0;
+      position: relative;
+      z-index: 1;
+      font-size: 2rem;
+      line-height: 1.15;
+      font-weight: 950;
+      letter-spacing: .05em;
+    }
+
+    .hero p {
+      margin: 5px 0 0;
+      position: relative;
+      z-index: 1;
+      color: #6d501d;
+      font-size: .86rem;
+      font-weight: 800;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .score-person {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid rgba(127, 96, 32, .14);
+      border-radius: 15px;
+      background: rgba(255,255,255,.7);
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rank-badge {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #f3e8c4;
+      font-size: .82rem;
+      font-weight: 950;
+    }
+
+    .score-person.rank-1 .rank-badge {
+      background: #f4c93f;
+      box-shadow: inset 0 0 0 2px rgba(132, 86, 8, .12);
+    }
+
+    .score-person-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: .88rem;
+      font-weight: 850;
+    }
+
+    .score-value {
+      display: block;
+      margin-top: -2px;
+      color: var(--ink);
+      font-size: 1.38rem;
+      line-height: 1.2;
+      font-weight: 950;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-value small {
+      font-size: .68rem;
+      font-weight: 900;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+    }
+
+    .menu-btn {
+      min-height: 105px;
+      padding: 15px 10px;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(112, 91, 49, .14);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      font-size: .96rem;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+
+    .menu-btn.wb {
+      background: linear-gradient(145deg, #fff4cc, #ffd76c);
+    }
+
+    .menu-btn.hj {
+      background: linear-gradient(145deg, #f2faed, #b7dea8);
+    }
+
+    .menu-btn.words {
+      background: linear-gradient(145deg, #fffdf7, #f6ead3);
+    }
+
+    .menu-btn.stats {
+      background: linear-gradient(145deg, #f7f4ff, #ddd4f4);
+    }
+
+    .menu-btn.settings {
+      grid-column: 1 / -1;
+      min-height: 68px;
+      flex-direction: row;
+      background: #fffdf7;
+    }
+
+    .menu-icon {
+      font-size: 1.9rem;
+      line-height: 1;
+    }
+
+    .primary-btn,
+    .secondary-btn,
+    .danger-btn,
+    .ghost-btn {
+      width: 100%;
+      min-height: 54px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      cursor: pointer;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+
+    .primary-btn {
+      background: linear-gradient(#f7ca44, #efb92a);
+      color: #302400;
+      box-shadow: 0 4px 0 #be8611, 0 7px 13px rgba(99, 67, 4, .16);
+    }
+
+    .primary-btn.green {
+      background: linear-gradient(#62aa76, #438f5c);
+      color: #fff;
+      box-shadow: 0 4px 0 #2a6741, 0 7px 13px rgba(31, 89, 54, .17);
+    }
+
+    .primary-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #be8611;
+    }
+
+    .primary-btn.green:active {
+      box-shadow: 0 2px 0 #2a6741;
+    }
+
+    .secondary-btn {
+      background: #fff;
+      color: var(--ink);
+      border: 2px solid var(--line);
+    }
+
+    .danger-btn {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 2px solid #edc4be;
+    }
+
+    .ghost-btn {
+      min-height: 48px;
+      background: transparent;
+      color: var(--blue);
+      border: 1px dashed #b8cbd5;
+    }
+
+    button:disabled {
+      opacity: .48;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .button-stack {
+      display: grid;
+      gap: 11px;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: block;
+      margin: 0 0 15px;
+    }
+
+    .field-label {
+      display: block;
+      margin: 0 0 7px;
+      font-size: .88rem;
+      font-weight: 900;
+    }
+
+    .field small {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: .76rem;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      min-height: 52px;
+      border: 2px solid #d8cebc;
+      border-radius: 14px;
+      background: #fff;
+      padding: 11px 13px;
+      font-size: 16px;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    select {
+      padding-right: 39px;
+      background-image:
+        linear-gradient(45deg, transparent 50%, #6d655d 50%),
+        linear-gradient(135deg, #6d655d 50%, transparent 50%);
+      background-position:
+        calc(100% - 20px) 23px,
+        calc(100% - 14px) 23px;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+    }
+
+    textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .choice {
+      position: relative;
+    }
+
+    .choice input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .choice span {
+      min-height: 54px;
+      padding: 11px 8px;
+      border: 2px solid #ded5c5;
+      border-radius: 15px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 850;
+      cursor: pointer;
+      overflow-wrap: anywhere;
+    }
+
+    .choice input:checked + span {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+      box-shadow: inset 0 0 0 2px rgba(237, 140, 50, .14);
+    }
+
+    .choice.green input:checked + span,
+    .role-person input:checked + span {
+      border-color: var(--green);
+      background: var(--green-soft);
+      box-shadow: inset 0 0 0 2px rgba(63, 139, 93, .12);
+    }
+
+    .section-label {
+      margin: 19px 0 9px;
+      font-size: .95rem;
+      font-weight: 950;
+    }
+
+    .goal-card {
+      padding: 23px 17px;
+      border: 2px dashed var(--orange);
+      border-radius: 20px;
+      background: #fff8e4;
+      text-align: center;
+    }
+
+    .goal-card .goal-label {
+      color: #9b5f17;
+      font-size: .75rem;
+      font-weight: 950;
+      letter-spacing: .13em;
+    }
+
+    .goal-card .goal-text {
+      margin-top: 7px;
+      font-size: 1.24rem;
+      line-height: 1.45;
+      font-weight: 950;
+    }
+
+    .playing-badge {
+      width: max-content;
+      margin: 0 auto 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--orange);
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 950;
+      letter-spacing: .12em;
+    }
+
+    .playing-badge.green {
+      background: var(--green);
+    }
+
+    .role-card {
+      margin: 0 0 10px;
+      padding: 14px;
+      border: 2px solid #c9dfc8;
+      border-radius: 16px;
+      background: #f7fcf4;
+    }
+
+    .role-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .role-name {
+      font-size: 1.03rem;
+      font-weight: 950;
+    }
+
+    .point-pill,
+    .tag {
+      flex: 0 0 auto;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #dcefdc;
+      color: var(--green-dark);
+      font-size: .72rem;
+      font-weight: 950;
+      white-space: nowrap;
+    }
+
+    .point-pill.omake {
+      background: #f1e9fa;
+      color: #69478a;
+    }
+
+    .role-desc {
+      margin: 5px 0 0;
+      color: #536153;
+      font-size: .84rem;
+      line-height: 1.45;
+    }
+
+    .role-people {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 11px;
+    }
+
+    .role-person {
+      min-width: 0;
+      position: relative;
+    }
+
+    .role-person input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .role-person span {
+      min-height: 48px;
+      padding: 6px 3px;
+      border: 2px solid #dbe3d7;
+      border-radius: 12px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: .76rem;
+      font-weight: 850;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    details {
+      margin: 12px 0;
+      border-radius: 15px;
+      background: #f7f4ed;
+    }
+
+    summary {
+      min-height: 52px;
+      padding: 13px 15px;
+      cursor: pointer;
+      font-weight: 900;
+      list-style-position: inside;
+    }
+
+    details > .details-body {
+      padding: 0 10px 10px;
+    }
+
+    .secret-card {
+      min-height: 255px;
+      padding: 26px 19px;
+      border: 2px solid #a99bc0;
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(255,255,255,.5), transparent 25%),
+        #e9e2f3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .secret-card .secret-owner {
+      margin-bottom: 12px;
+      color: #5d477a;
+      font-size: .82rem;
+      font-weight: 950;
+      letter-spacing: .08em;
+    }
+
+    .secret-card .secret-content {
+      margin: 0 0 20px;
+      font-size: 1.3rem;
+      line-height: 1.5;
+      font-weight: 950;
+    }
+
+    .privacy-note {
+      margin: 12px 0;
+      color: var(--muted);
+      text-align: center;
+      font-size: .8rem;
+      font-weight: 700;
+    }
+
+    .progress-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .progress-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #d6cfe0;
+    }
+
+    .progress-dot.done {
+      background: #765f98;
+    }
+
+    .word-day {
+      margin: 0 0 18px;
+    }
+
+    .word-date {
+      width: max-content;
+      margin: 0 0 8px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #f2d77c;
+      font-size: .81rem;
+      font-weight: 950;
+    }
+
+    .word-entry {
+      margin: 0 0 8px;
+      padding: 12px 12px 11px;
+      border-left: 4px solid #dfbd4c;
+      border-radius: 6px 14px 14px 6px;
+      background: rgba(255,255,255,.76);
+    }
+
+    .word-entry-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .word-main {
+      font-size: 1.12rem;
+      font-weight: 950;
+      overflow-wrap: anywhere;
+    }
+
+    .word-meta {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: .78rem;
+    }
+
+    .mini-delete {
+      flex: 0 0 auto;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #f8eee9;
+      color: var(--danger);
+      cursor: pointer;
+      font-weight: 950;
+    }
+
+    .empty-state {
+      padding: 26px 14px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .empty-state .empty-icon {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 2rem;
+    }
+
+    .tab-row {
+      margin: 0 0 15px;
+      padding: 4px;
+      border-radius: 15px;
+      background: #ebe4d6;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      min-height: 46px;
+      padding: 7px 4px;
+      border-radius: 12px;
+      background: transparent;
+      cursor: pointer;
+      font-size: .8rem;
+      font-weight: 900;
+    }
+
+    .tab-btn.active {
+      background: #fff;
+      box-shadow: 0 2px 7px rgba(72, 55, 20, .1);
+    }
+
+    .standing-row {
+      min-height: 66px;
+      margin: 0 0 8px;
+      padding: 10px 12px;
+      border: 1px solid #e1d7c5;
+      border-radius: 15px;
+      background: #fff;
+      display: grid;
+      grid-template-columns: 43px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .standing-rank {
+      font-size: 1.35rem;
+      text-align: center;
+    }
+
+    .standing-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 900;
+    }
+
+    .standing-points {
+      font-size: 1.18rem;
+      font-weight: 950;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .personal-card {
+      margin-top: 12px;
+    }
+
+    .personal-name {
+      margin: 0 0 10px;
+      font-size: 1.1rem;
+      font-weight: 950;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .stat-cell {
+      padding: 10px;
+      border-radius: 12px;
+      background: #f6f1e8;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: .71rem;
+      font-weight: 800;
+    }
+
+    .stat-number {
+      display: block;
+      margin-top: 1px;
+      font-size: 1.12rem;
+      font-weight: 950;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-item {
+      margin: 0 0 10px;
+      padding: 14px;
+      border-radius: 15px;
+      background: #fff;
+      border: 1px solid #e5dac8;
+    }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .history-game {
+      font-weight: 950;
+    }
+
+    .history-date {
+      color: var(--muted);
+      font-size: .72rem;
+      white-space: nowrap;
+    }
+
+    .history-line {
+      margin: 2px 0;
+      color: #514b44;
+      font-size: .84rem;
+    }
+
+    .final-hero {
+      padding: 23px 14px;
+      overflow: hidden;
+      position: relative;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #fff1a6, #f4bd32);
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .final-title {
+      margin: 0;
+      font-size: 1.48rem;
+      font-weight: 950;
+    }
+
+    .final-winner-label {
+      margin-top: 13px;
+      color: #76500b;
+      font-size: .78rem;
+      font-weight: 900;
+      letter-spacing: .12em;
+    }
+
+    .final-winner {
+      margin: 2px 0 0;
+      font-size: 2rem;
+      line-height: 1.3;
+      font-weight: 950;
+      overflow-wrap: anywhere;
+    }
+
+    .highlight-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .highlight-row {
+      padding: 11px 12px;
+      border-radius: 13px;
+      background: #f7f2e7;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .highlight-label {
+      color: var(--muted);
+      font-size: .8rem;
+      font-weight: 800;
+    }
+
+    .highlight-value {
+      text-align: right;
+      font-size: .86rem;
+      font-weight: 950;
+    }
+
+    .setting-row {
+      min-height: 62px;
+      padding: 8px 0;
+      border-bottom: 1px solid #ece3d5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .setting-row:last-child {
+      border-bottom: 0;
+    }
+
+    .setting-copy {
+      min-width: 0;
+    }
+
+    .setting-name {
+      display: block;
+      font-weight: 900;
+    }
+
+    .setting-help {
+      display: block;
+      color: var(--muted);
+      font-size: .74rem;
+    }
+
+    .switch {
+      flex: 0 0 auto;
+      width: 58px;
+      height: 44px;
+      position: relative;
+    }
+
+    .switch input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    .switch span {
+      position: absolute;
+      inset: 5px 0;
+      border-radius: 999px;
+      background: #c8c4bc;
+      transition: background .16s;
+      cursor: pointer;
+    }
+
+    .switch span::after {
+      content: "";
+      width: 28px;
+      height: 28px;
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,.2);
+      transition: transform .16s;
+    }
+
+    .switch input:checked + span {
+      background: var(--green);
+    }
+
+    .switch input:checked + span::after {
+      transform: translateX(24px);
+    }
+
+    .backup-text {
+      min-height: 135px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 16px;
+      line-height: 1.4;
+      word-break: break-all;
+    }
+
+    .undo-card {
+      border-color: #a9c7d6;
+      background: #f3f9fc;
+    }
+
+    .undo-card p {
+      margin: 0 0 10px;
+      color: #4d6877;
+      font-size: .82rem;
+    }
+
+    .bottom-nav {
+      height: calc(74px + env(safe-area-inset-bottom));
+      padding: 7px 6px calc(7px + env(safe-area-inset-bottom));
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      z-index: 25;
+      width: min(100%, 720px);
+      transform: translateX(-50%);
+      background: rgba(255, 253, 247, .96);
+      border-top: 1px solid rgba(113, 90, 50, .18);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .nav-btn {
+      min-width: 0;
+      padding: 4px 1px;
+      border-radius: 13px;
+      background: transparent;
+      color: #756e66;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      font-size: .63rem;
+      font-weight: 850;
+      line-height: 1.2;
+    }
+
+    .nav-icon {
+      font-size: 1.23rem;
+      line-height: 1.1;
+      filter: grayscale(.45);
+    }
+
+    .nav-btn.active {
+      color: #6f4a00;
+      background: #fff0af;
+    }
+
+    .nav-btn.active .nav-icon {
+      filter: none;
+    }
+
+    .modal-backdrop,
+    .welcome-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      padding: calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+      background: rgba(40, 34, 24, .58);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open,
+    .welcome-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: min(100%, 560px);
+      max-height: min(88dvh, 760px);
+      overflow-y: auto;
+      padding: 20px;
+      border-radius: 24px;
+      background: var(--paper);
+      box-shadow: 0 18px 60px rgba(0,0,0,.27);
+      animation: sheet-up .2s ease-out;
+    }
+
+    @keyframes sheet-up {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-title {
+      margin: 0 0 9px;
+      font-size: 1.28rem;
+      line-height: 1.35;
+      font-weight: 950;
+    }
+
+    .modal-body {
+      color: #514a42;
+    }
+
+    .modal-body p {
+      margin: 0 0 10px;
+    }
+
+    .modal-body ul,
+    .modal-body ol {
+      padding-left: 1.25em;
+    }
+
+    .modal-actions {
+      display: grid;
+      gap: 9px;
+      margin-top: 17px;
+    }
+
+    .welcome-backdrop {
+      align-items: center;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(255,255,255,.55) 0 5px, transparent 6px),
+        linear-gradient(155deg, #f8dd75, #edb733);
+    }
+
+    .welcome-card {
+      width: min(100%, 520px);
+      padding: 27px 20px 21px;
+      border: 2px solid rgba(137, 89, 6, .13);
+      border-radius: 27px;
+      background: var(--paper);
+      box-shadow: 0 18px 50px rgba(89, 59, 4, .2);
+      text-align: center;
+    }
+
+    .welcome-stamp {
+      width: 73px;
+      height: 73px;
+      margin: 0 auto 13px;
+      border: 4px double var(--orange);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--orange);
+      font-size: 1.6rem;
+      font-weight: 950;
+      transform: rotate(-7deg);
+    }
+
+    .welcome-card h1 {
+      margin: 0;
+      font-size: 1.7rem;
+      font-weight: 950;
+    }
+
+    .welcome-card p {
+      margin: 4px 0 16px;
+      color: var(--muted);
+      font-size: .88rem;
+    }
+
+    .welcome-people {
+      margin: 0 0 18px;
+      padding: 13px;
+      border-radius: 16px;
+      background: #fff5cb;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      font-weight: 900;
+    }
+
+    .toast {
+      max-width: calc(100% - 32px);
+      position: fixed;
+      left: 50%;
+      bottom: calc(88px + env(safe-area-inset-bottom));
+      z-index: 150;
+      padding: 11px 17px;
+      border-radius: 999px;
+      background: #302d29;
+      color: #fff;
+      text-align: center;
+      font-size: .85rem;
+      font-weight: 900;
+      box-shadow: 0 8px 25px rgba(0,0,0,.25);
+      transform: translate(-50%, 20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s, transform .18s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .stamp-effect {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      z-index: 160;
+      width: 128px;
+      height: 128px;
+      border: 7px double var(--danger);
+      border-radius: 50%;
+      color: var(--danger);
+      background: rgba(255, 253, 247, .88);
+      display: none;
+      place-items: center;
+      text-align: center;
+      font-size: 1.22rem;
+      font-weight: 950;
+      line-height: 1.2;
+      transform: translate(-50%, -50%) rotate(-10deg) scale(1.6);
+      pointer-events: none;
+    }
+
+    .stamp-effect.play {
+      display: grid;
+      animation: stamp .6s ease-out both;
+    }
+
+    @keyframes stamp {
+      0% { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(1.7); }
+      46% { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(.92); }
+      64% { transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -20px;
+      width: 8px;
+      height: 14px;
+      border-radius: 2px;
+      opacity: 0;
+      animation: confetti-fall 2.8s ease-in forwards;
+      pointer-events: none;
+    }
+
+    @keyframes confetti-fall {
+      0% { opacity: 0; transform: translateY(0) rotate(0); }
+      12% { opacity: .9; }
+      100% { opacity: 0; transform: translateY(330px) rotate(600deg); }
+    }
+
+    .sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .small {
+      font-size: .79rem;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .spacer-8 {
+      height: 8px;
+    }
+
+    .spacer-14 {
+      height: 14px;
+    }
+
+    @media (min-width: 560px) {
+      .screen {
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+
+      .score-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .menu-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .menu-btn.settings {
+        grid-column: auto;
+        min-height: 105px;
+        flex-direction: column;
+      }
+
+      .stat-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <button class="icon-btn" id="helpButton" type="button" aria-label="使い方を開く">？</button>
+      <div class="brand" aria-label="ことば旅手帳">
+        <p class="brand-title">ことば旅手帳</p>
+        <p class="brand-subtitle">家族ことばゲーム旅行記</p>
+      </div>
+      <button class="icon-btn" type="button" data-nav="settings" aria-label="設定を開く">⚙</button>
+    </header>
+
+    <main id="mainContent">
+      <section class="screen active" id="screen-home" data-screen="home" aria-labelledby="homeTitle">
+        <div id="homeContent"></div>
+      </section>
+
+      <section class="screen" id="screen-wb" data-screen="wb" aria-labelledby="wbTitle">
+        <div id="wbContent"></div>
+      </section>
+
+      <section class="screen" id="screen-hj" data-screen="hj" aria-labelledby="hjTitle">
+        <div id="hjContent"></div>
+      </section>
+
+      <section class="screen" id="screen-words" data-screen="words" aria-labelledby="wordsTitle">
+        <div id="wordsContent"></div>
+      </section>
+
+      <section class="screen" id="screen-stats" data-screen="stats" aria-labelledby="statsTitle">
+        <div id="statsContent"></div>
+      </section>
+
+      <section class="screen" id="screen-settings" data-screen="settings" aria-labelledby="settingsTitle">
+        <div id="settingsContent"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="メインメニュー">
+      <button class="nav-btn active" type="button" data-nav="home">
+        <span class="nav-icon" aria-hidden="true">📒</span><span>手帳</span>
+      </button>
+      <button class="nav-btn" type="button" data-nav="wb">
+        <span class="nav-icon" aria-hidden="true">🧺</span><span>ワード</span>
+      </button>
+      <button class="nav-btn" type="button" data-nav="hj">
+        <span class="nav-icon" aria-hidden="true">🍃</span><span>ひらがな</span>
+      </button>
+      <button class="nav-btn" type="button" data-nav="words">
+        <span class="nav-icon" aria-hidden="true">✎</span><span>ことば</span>
+      </button>
+      <button class="nav-btn" type="button" data-nav="stats">
+        <span class="nav-icon" aria-hidden="true">🏆</span><span>戦績</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="welcome-backdrop" id="welcomeBackdrop" aria-hidden="true">
+    <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+      <div class="welcome-stamp" aria-hidden="true">旅</div>
+      <h1 id="welcomeTitle">ことば旅手帳へ<br>ようこそ</h1>
+      <p>4人の旅とゲームの記録を、ここからはじめます。</p>
+      <div class="welcome-people" id="welcomePeople"></div>
+      <button class="primary-btn" id="startJourneyButton" type="button">旅をはじめる</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="stamp-effect" id="stampEffect" aria-hidden="true">記録<br>完了</div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var STORAGE_KEY = "kotobaTabiTecho_v0_1";
+    var PLAYER_IDS = ["p1", "p2", "p3", "p4"];
+    var recordLock = false;
+    var currentScreen = "home";
+    var statsTab = "ranking";
+    var toastTimer = null;
+    var audioContext = null;
+    var clickShieldUntil = 0;
+
+    var WB_GOALS = [
+      "5文字以上の単語を1回出す",
+      "6文字以上の単語を1回出す",
+      "食べ物の名前を1回出す",
+      "生き物の名前を1回出す",
+      "地名を1回出す",
+      "濁音を含む単語を1回出す",
+      "半濁音を含む単語を1回出す",
+      "旅行に関係する単語を1回出す",
+      "今日見たものの名前を1回出す"
+    ];
+
+    var ROLES = [
+      { id: "kuishinbo", name: "食いしん坊", points: 1, desc: "食べ物・飲み物に関する単語を2語以上作る。" },
+      { id: "doubutsuen", name: "動物園", points: 1, desc: "生き物に関する単語を2語以上作る。" },
+      { id: "tabibito", name: "旅人", points: 1, desc: "旅行・観光に関係する単語を2語以上作る。" },
+      { id: "nigorizake", name: "にごり酒", points: 1, desc: "濁音・半濁音を含む単語を3組以上作る。" },
+      { id: "kyounohakken", name: "今日の発見", points: 1, desc: "その日に実際に見たものを1語以上作る。" },
+      { id: "senmonten", name: "専門店", points: 2, desc: "同じジャンルの単語を3語以上作る。" },
+      { id: "naganoryoko", name: "長野旅行", points: 2, desc: "長野県・諏訪湖・旅行中の土地に関係する単語を2語以上作る。" },
+      { id: "goshiki", name: "五色", points: 2, desc: "5組の単語がすべて異なるジャンル。" },
+      { id: "chobunha", name: "長文派", points: 2, desc: "4文字以上の単語を2組以上作る。" },
+      { id: "ikimonodaishugo", name: "生き物大集合", points: 2, desc: "生き物に関する単語を3語以上作る。" },
+      { id: "shokutaku", name: "食卓", points: 2, desc: "食べ物・飲み物に関する単語を3語以上作る。" },
+      { id: "toitsusekai", name: "統一世界", points: 3, desc: "5組すべてが同じジャンル。" },
+      { id: "kyounoomoide", name: "今日の思い出", points: 3, desc: "その日に実際に見聞きしたものを3語以上作る。" },
+      { id: "naganozukushi", name: "長野づくし", points: 3, desc: "長野県・諏訪周辺に関連する単語を3語以上作る。" },
+      { id: "kisekinobunsho", name: "奇跡の文章", points: 1, extra: true, desc: "完成した5語が意味のある・面白い一文になる。全員一致で認定。" }
+    ];
+
+    var MISSIONS = [
+      "食べ物を1語作る",
+      "生き物を1語作る",
+      "4文字以上を1語作る",
+      "濁音入りを1語作る",
+      "半濁音入りを1語作る",
+      "旅行に関する言葉を1語作る",
+      "今日見たものを1語作る",
+      "同じジャンルの単語を2語作る"
+    ];
+
+    function defaultState() {
+      return {
+        version: "0.1",
+        initialized: false,
+        players: [
+          { id: "p1", name: "父" },
+          { id: "p2", name: "母" },
+          { id: "p3", name: "妹" },
+          { id: "p4", name: "カイト" }
+        ],
+        scores: { p1: 0, p2: 0, p3: 0, p4: 0 },
+        wordBasketGames: [],
+        hiraganaGames: [],
+        words: [],
+        settings: {
+          secretMission: false,
+          sound: true,
+          vibration: true
+        },
+        lastUndo: null,
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function isObject(value) {
+      return value !== null && typeof value === "object" && !Array.isArray(value);
+    }
+
+    function finiteNonNegative(value) {
+      var number = Number(value);
+      return Number.isFinite(number) && number >= 0 ? Math.round(number) : 0;
+    }
+
+    function safeText(value, maxLength) {
+      if (typeof value !== "string") return "";
+      return value.slice(0, maxLength || 200);
+    }
+
+    function validPlayerId(value) {
+      return PLAYER_IDS.indexOf(value) >= 0;
+    }
+
+    function uniquePlayerIds(values) {
+      if (!Array.isArray(values)) return [];
+      return values.filter(function (value, index, list) {
+        return validPlayerId(value) && list.indexOf(value) === index;
+      });
+    }
+
+    function validTimestamp(value) {
+      return typeof value === "string" && !Number.isNaN(new Date(value).getTime());
+    }
+
+    function sanitizeWbGame(game) {
+      if (!isObject(game) || !safeText(game.id, 120) || !validTimestamp(game.timestamp) ||
+          !validPlayerId(game.winnerId)) return null;
+      return {
+        id: safeText(game.id, 120),
+        timestamp: game.timestamp,
+        bonus: safeText(game.bonus, 100) || "ボーナス目標",
+        winnerId: game.winnerId,
+        bonusIds: uniquePlayerIds(game.bonusIds)
+      };
+    }
+
+    function sanitizeRoleAwards(awards) {
+      if (!Array.isArray(awards)) return [];
+      var seen = {};
+      return awards.reduce(function (result, award) {
+        if (!isObject(award) || !roleById(award.roleId) || seen[award.roleId]) return result;
+        var playerIds = uniquePlayerIds(award.playerIds);
+        if (!playerIds.length) return result;
+        seen[award.roleId] = true;
+        result.push({ roleId: award.roleId, playerIds: playerIds });
+        return result;
+      }, []);
+    }
+
+    function sanitizeHjGame(game) {
+      if (!isObject(game) || !safeText(game.id, 120) || !validTimestamp(game.timestamp) ||
+          !validPlayerId(game.firstId) || !validPlayerId(game.secondId) ||
+          game.firstId === game.secondId) return null;
+      var featured = Array.isArray(game.featuredRoleIds) ? game.featuredRoleIds.filter(function (id, index, list) {
+        var role = roleById(id);
+        return Boolean(role && !role.extra && list.indexOf(id) === index);
+      }).slice(0, 3) : [];
+      var missionMap = {};
+      if (isObject(game.missions)) {
+        PLAYER_IDS.forEach(function (id) {
+          if (typeof game.missions[id] === "string") missionMap[id] = safeText(game.missions[id], 100);
+        });
+      }
+      return {
+        id: safeText(game.id, 120),
+        timestamp: game.timestamp,
+        featuredRoleIds: featured,
+        firstId: game.firstId,
+        secondId: game.secondId,
+        roleAwards: sanitizeRoleAwards(game.roleAwards),
+        secretMissionEnabled: Boolean(game.secretMissionEnabled),
+        missions: missionMap,
+        missionIds: Boolean(game.secretMissionEnabled) ? uniquePlayerIds(game.missionIds) : [],
+        wordIds: Array.isArray(game.wordIds) ? game.wordIds.filter(function (id, index, list) {
+          return typeof id === "string" && id.length <= 120 && list.indexOf(id) === index;
+        }) : []
+      };
+    }
+
+    function sanitizeWord(entry) {
+      if (!isObject(entry) || !safeText(entry.id, 120) || !safeText(entry.word, 40).trim()) return null;
+      var date = safeText(entry.date, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        date = validTimestamp(entry.createdAt) ? localDateValue(new Date(entry.createdAt)) : localDateValue();
+      }
+      return {
+        id: safeText(entry.id, 120),
+        date: date,
+        word: safeText(entry.word, 40).trim(),
+        memo: safeText(entry.memo, 100).trim(),
+        speakerId: validPlayerId(entry.speakerId) ? entry.speakerId : "",
+        source: entry.source === "hiragana" ? "hiragana" : "manual",
+        gameId: safeText(entry.gameId, 120),
+        createdAt: validTimestamp(entry.createdAt) ? entry.createdAt : new Date().toISOString()
+      };
+    }
+
+    function gameDeltas(type, game) {
+      var deltas = { p1: 0, p2: 0, p3: 0, p4: 0 };
+      if (type === "wb") {
+        deltas[game.winnerId] += 3;
+        game.bonusIds.forEach(function (id) { deltas[id] += 1; });
+      } else {
+        deltas[game.firstId] += 3;
+        deltas[game.secondId] += 1;
+        game.roleAwards.forEach(function (award) {
+          var role = roleById(award.roleId);
+          if (!role) return;
+          award.playerIds.forEach(function (id) { deltas[id] += role.points; });
+        });
+        if (game.secretMissionEnabled) {
+          game.missionIds.forEach(function (id) { deltas[id] += 1; });
+        }
+      }
+      return deltas;
+    }
+
+    function calculateScores(wordBasketGames, hiraganaGames) {
+      var scores = { p1: 0, p2: 0, p3: 0, p4: 0 };
+      wordBasketGames.forEach(function (game) {
+        var deltas = gameDeltas("wb", game);
+        PLAYER_IDS.forEach(function (id) { scores[id] += deltas[id]; });
+      });
+      hiraganaGames.forEach(function (game) {
+        var deltas = gameDeltas("hj", game);
+        PLAYER_IDS.forEach(function (id) { scores[id] += deltas[id]; });
+      });
+      return scores;
+    }
+
+    function sanitizeState(raw) {
+      var clean = defaultState();
+      if (!isObject(raw)) return clean;
+
+      clean.initialized = Boolean(raw.initialized);
+      if (Array.isArray(raw.players) && raw.players.length === 4) {
+        clean.players = PLAYER_IDS.map(function (id, index) {
+          var incoming = raw.players[index] || {};
+          var name = safeText(incoming.name, 20).trim();
+          return { id: id, name: name || clean.players[index].name };
+        });
+      }
+
+      clean.wordBasketGames = (Array.isArray(raw.wordBasketGames) ? raw.wordBasketGames : [])
+        .slice(0, 5000).map(sanitizeWbGame).filter(Boolean);
+      clean.hiraganaGames = (Array.isArray(raw.hiraganaGames) ? raw.hiraganaGames : [])
+        .slice(0, 5000).map(sanitizeHjGame).filter(Boolean);
+      clean.words = (Array.isArray(raw.words) ? raw.words : [])
+        .slice(0, 10000).map(sanitizeWord).filter(Boolean);
+      clean.scores = calculateScores(clean.wordBasketGames, clean.hiraganaGames);
+
+      if (isObject(raw.settings)) {
+        clean.settings.secretMission = Boolean(raw.settings.secretMission);
+        clean.settings.sound = raw.settings.sound !== false;
+        clean.settings.vibration = raw.settings.vibration !== false;
+      }
+
+      if (isObject(raw.lastUndo) && (raw.lastUndo.type === "wb" || raw.lastUndo.type === "hj")) {
+        var collection = raw.lastUndo.type === "wb" ? clean.wordBasketGames : clean.hiraganaGames;
+        var target = collection.find(function (game) { return game.id === raw.lastUndo.id; });
+        if (target) {
+          clean.lastUndo = {
+            type: raw.lastUndo.type,
+            id: target.id,
+            deltas: gameDeltas(raw.lastUndo.type, target),
+            wordIds: raw.lastUndo.type === "hj" ? target.wordIds.slice() : [],
+            label: safeText(raw.lastUndo.label, 120) || "直前のゲーム"
+          };
+        }
+      }
+      clean.updatedAt = safeText(raw.updatedAt, 40) || clean.updatedAt;
+      return clean;
+    }
+
+    function loadState() {
+      try {
+        var stored = localStorage.getItem(STORAGE_KEY);
+        if (!stored) return defaultState();
+        return sanitizeState(JSON.parse(stored));
+      } catch (error) {
+        setTimeout(function () {
+          toast("保存データを読めなかったため、新しい手帳を開きました");
+        }, 100);
+        return defaultState();
+      }
+    }
+
+    var state = loadState();
+
+    function saveState() {
+      state.updatedAt = new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch (error) {
+        toast("保存できませんでした。Safariの設定をご確認ください");
+        return false;
+      }
+    }
+
+    function cloneState(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function saveCandidate(candidate) {
+      candidate.updatedAt = new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(candidate));
+        state = candidate;
+        return true;
+      } catch (error) {
+        toast("保存できませんでした。Safariの設定をご確認ください");
+        return false;
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value === undefined || value === null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function uid(prefix) {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return prefix + "_" + window.crypto.randomUUID();
+      }
+      return prefix + "_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+    }
+
+    function localDateValue(date) {
+      var d = date || new Date();
+      var year = d.getFullYear();
+      var month = String(d.getMonth() + 1).padStart(2, "0");
+      var day = String(d.getDate()).padStart(2, "0");
+      return year + "-" + month + "-" + day;
+    }
+
+    function formatDateTime(value) {
+      var date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      return new Intl.DateTimeFormat("ja-JP", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      }).format(date);
+    }
+
+    function formatDay(value) {
+      var parts = String(value || "").split("-");
+      if (parts.length !== 3) return escapeHtml(value);
+      return Number(parts[1]) + "/" + Number(parts[2]);
+    }
+
+    function playerById(id) {
+      return state.players.find(function (player) { return player.id === id; }) || { id: id, name: "不明" };
+    }
+
+    function playerName(id) {
+      return playerById(id).name;
+    }
+
+    function roleById(id) {
+      return ROLES.find(function (role) { return role.id === id; });
+    }
+
+    function shuffled(items) {
+      var copy = items.slice();
+      for (var i = copy.length - 1; i > 0; i -= 1) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var temp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = temp;
+      }
+      return copy;
+    }
+
+    function getRanks() {
+      var sorted = state.players.slice().sort(function (a, b) {
+        var scoreDiff = state.scores[b.id] - state.scores[a.id];
+        if (scoreDiff !== 0) return scoreDiff;
+        return PLAYER_IDS.indexOf(a.id) - PLAYER_IDS.indexOf(b.id);
+      });
+      var previousScore = null;
+      var previousRank = 0;
+      return sorted.map(function (player, index) {
+        var score = state.scores[player.id] || 0;
+        var rank = score === previousScore ? previousRank : index + 1;
+        previousScore = score;
+        previousRank = rank;
+        return { player: player, score: score, rank: rank };
+      });
+    }
+
+    function medal(rank) {
+      if (rank === 1) return "🥇";
+      if (rank === 2) return "🥈";
+      if (rank === 3) return "🥉";
+      return rank + "位";
+    }
+
+    function toast(message) {
+      var element = document.getElementById("toast");
+      element.textContent = message;
+      element.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        element.classList.remove("show");
+      }, 2300);
+    }
+
+    function feedback(kind) {
+      if (state.settings.vibration && navigator.vibrate) {
+        try {
+          navigator.vibrate(kind === "victory" ? [35, 35, 70] : 25);
+        } catch (error) {}
+      }
+      if (!state.settings.sound) return;
+      try {
+        var Context = window.AudioContext || window.webkitAudioContext;
+        if (!Context) return;
+        if (!audioContext) audioContext = new Context();
+        var now = audioContext.currentTime;
+        var oscillator = audioContext.createOscillator();
+        var gain = audioContext.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(kind === "victory" ? 660 : 480, now);
+        if (kind === "victory") oscillator.frequency.exponentialRampToValueAtTime(880, now + .12);
+        gain.gain.setValueAtTime(.0001, now);
+        gain.gain.exponentialRampToValueAtTime(.12, now + .015);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + .18);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + .2);
+      } catch (error) {}
+    }
+
+    function playStamp(label) {
+      var element = document.getElementById("stampEffect");
+      element.innerHTML = escapeHtml(label || "記録") + "<br>完了";
+      element.classList.remove("play");
+      void element.offsetWidth;
+      element.classList.add("play");
+      setTimeout(function () { element.classList.remove("play"); }, 700);
+    }
+
+    function openModal(options) {
+      var backdrop = document.getElementById("modalBackdrop");
+      var title = document.getElementById("modalTitle");
+      var body = document.getElementById("modalBody");
+      var actions = document.getElementById("modalActions");
+      title.textContent = options.title || "";
+      if (options.html !== undefined) body.innerHTML = options.html;
+      else body.textContent = options.text || "";
+      actions.innerHTML = "";
+      (options.buttons || [{ label: "閉じる", kind: "secondary" }]).forEach(function (button) {
+        var element = document.createElement("button");
+        element.type = "button";
+        element.className = button.kind === "danger" ? "danger-btn" :
+          button.kind === "primary" ? "primary-btn" : "secondary-btn";
+        element.textContent = button.label;
+        element.addEventListener("click", function () {
+          if (button.action) {
+            clickShieldUntil = Date.now() + 450;
+            Array.from(actions.querySelectorAll("button")).forEach(function (item) {
+              item.disabled = true;
+            });
+          }
+          if (button.close !== false) closeModal();
+          if (button.action) button.action();
+        });
+        actions.appendChild(element);
+      });
+      backdrop.classList.add("open");
+      backdrop.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+      setTimeout(function () {
+        var first = actions.querySelector("button");
+        if (first) first.focus();
+      }, 20);
+    }
+
+    function closeModal() {
+      var backdrop = document.getElementById("modalBackdrop");
+      backdrop.classList.remove("open");
+      backdrop.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+    }
+
+    function showHelp() {
+      openModal({
+        title: "この手帳の使い方",
+        html:
+          "<p><strong>実物のゲームで遊び、終わったら結果だけ記録</strong>します。</p>" +
+          "<ol>" +
+          "<li>ゲームを選び、今回の目標や役を確認</li>" +
+          "<li>いつも通りに遊ぶ</li>" +
+          "<li>順位・達成者を選んで記録</li>" +
+          "</ol>" +
+          "<p>得点と履歴はこの端末に自動保存されます。誤って記録したときは「直前の記録を取り消す」が使えます。</p>" +
+          "<p class='small muted'>完全オフラインで動きます。データ消失に備え、設定から時々バックアップしてください。</p>",
+        buttons: [{ label: "わかった", kind: "primary" }]
+      });
+    }
+
+    function renderPlayerChoices(type, name, selectedId, colorClass) {
+      return state.players.map(function (player) {
+        var checked = type === "radio" && player.id === selectedId ? " checked" : "";
+        return "<label class='choice " + (colorClass || "") + "'>" +
+          "<input type='" + type + "' name='" + escapeHtml(name) + "' value='" + player.id + "'" + checked + ">" +
+          "<span>" + escapeHtml(player.name) + "</span></label>";
+      }).join("");
+    }
+
+    function renderHome() {
+      var ranks = getRanks();
+      var totalGames = state.wordBasketGames.length + state.hiraganaGames.length;
+      var scores = ranks.map(function (item) {
+        return "<div class='score-person rank-" + item.rank + "'>" +
+          "<div class='rank-badge'>" + item.rank + "位</div>" +
+          "<div><div class='score-person-name'>" + escapeHtml(item.player.name) + "</div>" +
+          "<span class='score-value'>" + item.score + " <small>pt</small></span></div></div>";
+      }).join("");
+      var undo = "";
+      if (state.lastUndo) {
+        undo =
+          "<div class='card compact undo-card'>" +
+          "<h2 class='card-title'>直前の記録</h2>" +
+          "<p>" + escapeHtml(state.lastUndo.label || "直前のゲーム") + "を取り消せます。</p>" +
+          "<button class='ghost-btn' type='button' data-action='undo'>直前の記録を取り消す</button>" +
+          "</div>";
+      }
+      document.getElementById("homeContent").innerHTML =
+        "<div class='hero card'>" +
+          "<p class='eyebrow'>OUR FAMILY TRIP</p>" +
+          "<h1 id='homeTitle'>ことば旅手帳</h1>" +
+          "<p>家族ことばゲーム旅行記</p>" +
+        "</div>" +
+        "<div class='card'>" +
+          "<div class='role-top'><h2 class='card-title'>総合スコア</h2><span class='tag'>全 " + totalGames + " ゲーム</span></div>" +
+          "<div class='score-grid'>" + scores + "</div>" +
+        "</div>" +
+        undo +
+        "<div class='menu-grid' aria-label='遊びを選ぶ'>" +
+          "<button class='menu-btn wb' type='button' data-nav='wb'><span class='menu-icon'>🧺</span>ワードバスケット</button>" +
+          "<button class='menu-btn hj' type='button' data-nav='hj'><span class='menu-icon'>🍃</span>ひらがじゃん</button>" +
+          "<button class='menu-btn words' type='button' data-nav='words'><span class='menu-icon'>✎</span>旅のことば</button>" +
+          "<button class='menu-btn stats' type='button' data-nav='stats'><span class='menu-icon'>🏆</span>戦績</button>" +
+          "<button class='menu-btn settings' type='button' data-nav='settings'><span class='menu-icon'>⚙</span>設定</button>" +
+        "</div>";
+    }
+
+    function newWbDraft() {
+      return {
+        bonus: WB_GOALS[Math.floor(Math.random() * WB_GOALS.length)],
+        phase: "intro"
+      };
+    }
+
+    var wbDraft = newWbDraft();
+
+    function renderWb() {
+      var container = document.getElementById("wbContent");
+      var header =
+        "<p class='eyebrow'>WORD BASKET</p>" +
+        "<h1 class='page-heading' id='wbTitle'>ワードバスケット</h1>";
+
+      if (wbDraft.phase === "intro") {
+        container.innerHTML = header +
+          "<p class='page-lead'>ボーナスはプレイを制限せず、達成したら旅ポイントになります。</p>" +
+          "<div class='goal-card'>" +
+            "<div class='goal-label'>今回のボーナス目標</div>" +
+            "<div class='goal-text'>" + escapeHtml(wbDraft.bonus) + "</div>" +
+          "</div>" +
+          "<div class='card compact'><h2 class='card-title'>プレイヤー</h2>" +
+            "<div class='choice-grid'>" + state.players.map(function (player) {
+              return "<div class='choice'><span>" + escapeHtml(player.name) + "</span></div>";
+            }).join("") + "</div></div>" +
+          "<button class='primary-btn' type='button' data-action='wb-start'>この目標で開始</button>";
+        return;
+      }
+
+      if (wbDraft.phase === "playing") {
+        container.innerHTML = header +
+          "<div class='playing-badge'>PLAYING</div>" +
+          "<div class='goal-card'>" +
+            "<div class='goal-label'>今回のボーナス目標</div>" +
+            "<div class='goal-text'>" + escapeHtml(wbDraft.bonus) + "</div>" +
+          "</div>" +
+          "<div class='card compact center'><p class='muted small'>アプリは置いて、いつも通り高速しりとりを楽しみましょう。</p></div>" +
+          "<button class='primary-btn' type='button' data-action='wb-finish'>ゲーム終了・結果を入力</button>";
+        return;
+      }
+
+      container.innerHTML = header +
+        "<p class='page-lead'>選ぶだけで、20秒ほどで記録できます。</p>" +
+        "<form id='wbResultForm'>" +
+          "<div class='card'>" +
+            "<h2 class='card-title'>1位はだれ？</h2>" +
+            "<div class='choice-grid'>" + renderPlayerChoices("radio", "wbWinner", "", "") + "</div>" +
+          "</div>" +
+          "<div class='card'>" +
+            "<h2 class='card-title'>ボーナスを達成した人</h2>" +
+            "<p class='small muted'>" + escapeHtml(wbDraft.bonus) + "（複数選択可）</p>" +
+            "<div class='choice-grid'>" + renderPlayerChoices("checkbox", "wbBonus", "", "") + "</div>" +
+          "</div>" +
+          "<div class='button-stack'>" +
+            "<button class='primary-btn' type='submit'>内容を確認する</button>" +
+            "<button class='secondary-btn' type='button' data-action='wb-back-playing'>ゲーム画面へ戻る</button>" +
+          "</div>" +
+        "</form>";
+    }
+
+    function confirmWbResult() {
+      var winnerInput = document.querySelector("input[name='wbWinner']:checked");
+      if (!winnerInput) {
+        toast("1位を選んでください");
+        return;
+      }
+      var winnerId = winnerInput.value;
+      var bonusIds = Array.from(document.querySelectorAll("input[name='wbBonus']:checked")).map(function (input) {
+        return input.value;
+      });
+      var summary =
+        "<p><strong>1位：</strong>" + escapeHtml(playerName(winnerId)) + "（+3 pt）</p>" +
+        "<p><strong>ボーナス：</strong>" +
+          (bonusIds.length ? bonusIds.map(function (id) { return escapeHtml(playerName(id)); }).join("、") : "達成者なし") +
+        "</p>" +
+        "<p class='small muted'>目標： " + escapeHtml(wbDraft.bonus) + "</p>";
+      openModal({
+        title: "この内容で記録しますか？",
+        html: summary,
+        buttons: [
+          {
+            label: "記録する",
+            kind: "primary",
+            action: function () { recordWb(winnerId, bonusIds); }
+          },
+          { label: "選び直す", kind: "secondary" }
+        ]
+      });
+    }
+
+    function recordWb(winnerId, bonusIds) {
+      if (recordLock) return;
+      recordLock = true;
+      var id = uid("wb");
+      var timestamp = new Date().toISOString();
+      var nextState = cloneState(state);
+      var deltas = { p1: 0, p2: 0, p3: 0, p4: 0 };
+      deltas[winnerId] += 3;
+      bonusIds.forEach(function (playerId) { deltas[playerId] += 1; });
+      PLAYER_IDS.forEach(function (playerId) {
+        nextState.scores[playerId] += deltas[playerId];
+      });
+      nextState.wordBasketGames.push({
+        id: id,
+        timestamp: timestamp,
+        bonus: wbDraft.bonus,
+        winnerId: winnerId,
+        bonusIds: bonusIds.slice()
+      });
+      nextState.lastUndo = {
+        type: "wb",
+        id: id,
+        deltas: deltas,
+        wordIds: [],
+        label: "ワードバスケット（勝者：" + playerName(winnerId) + "）"
+      };
+      if (!saveCandidate(nextState)) {
+        recordLock = false;
+        return;
+      }
+      wbDraft = newWbDraft();
+      feedback("victory");
+      playStamp("勝利");
+      renderAll();
+      showScreen("home");
+      recordLock = false;
+      toast("ワードバスケットを記録しました");
+    }
+
+    function newHjDraft() {
+      var roleIds = shuffled(ROLES.filter(function (role) { return !role.extra; })).slice(0, 3).map(function (role) {
+        return role.id;
+      });
+      var missionList = shuffled(MISSIONS);
+      var missionMap = {};
+      PLAYER_IDS.forEach(function (id, index) {
+        missionMap[id] = missionList[index];
+      });
+      return {
+        roleIds: roleIds,
+        missions: missionMap,
+        phase: "intro",
+        secretStep: 0,
+        secretMode: "hidden"
+      };
+    }
+
+    var hjDraft = newHjDraft();
+
+    function rolePreview(role) {
+      return "<div class='role-card'>" +
+        "<div class='role-top'><div class='role-name'>" + escapeHtml(role.name) + "</div>" +
+        "<span class='point-pill" + (role.extra ? " omake" : "") + "'>" +
+          (role.extra ? "おまけ +1" : "+" + role.points + " pt") + "</span></div>" +
+        "<p class='role-desc'>" + escapeHtml(role.desc) + "</p></div>";
+    }
+
+    function renderHj() {
+      var container = document.getElementById("hjContent");
+      var header =
+        "<p class='eyebrow' style='color:var(--green)'>HIRAGAJAN</p>" +
+        "<h1 class='page-heading' id='hjTitle'>ひらがじゃん</h1>";
+
+      if (hjDraft.phase === "intro") {
+        container.innerHTML = header +
+          "<p class='page-lead'>完成した単語に、旅手帳だけの「非公式役」を足して楽しみます。</p>" +
+          "<div class='card'>" +
+            "<h2 class='card-title'>今回の注目役</h2>" +
+            hjDraft.roleIds.map(function (id) { return rolePreview(roleById(id)); }).join("") +
+          "</div>" +
+          (state.settings.secretMission ?
+            "<div class='card compact'><strong>🔒 SECRET MISSION：ON</strong><br><span class='small muted'>開始後、スマホを順番に回して配ります。</span></div>" :
+            "<div class='card compact'><strong>SECRET MISSION：OFF</strong><br><span class='small muted'>設定からいつでも有効にできます。</span></div>") +
+          "<button class='primary-btn green' type='button' data-action='hj-start'>この役で開始</button>";
+        return;
+      }
+
+      if (hjDraft.phase === "secret") {
+        renderSecretDistribution(container, header);
+        return;
+      }
+
+      if (hjDraft.phase === "playing") {
+        container.innerHTML = header +
+          "<div class='playing-badge green'>PLAYING</div>" +
+          "<div class='card'>" +
+            "<h2 class='card-title'>今回の注目役</h2>" +
+            hjDraft.roleIds.map(function (id) { return rolePreview(roleById(id)); }).join("") +
+          "</div>" +
+          (state.settings.secretMission ? "<p class='privacy-note'>🔒 秘密ミッションは配布済みです</p>" : "") +
+          "<button class='primary-btn green' type='button' data-action='hj-finish'>ゲーム終了・結果を入力</button>";
+        return;
+      }
+
+      renderHjResult(container, header);
+    }
+
+    function renderSecretDistribution(container, header) {
+      var index = hjDraft.secretStep;
+      var player = state.players[index];
+      var dots = state.players.map(function (_, dotIndex) {
+        return "<span class='progress-dot" + (dotIndex <= index ? " done" : "") + "'></span>";
+      }).join("");
+      var card = "";
+      if (hjDraft.secretMode === "hidden") {
+        card =
+          "<div class='secret-card'>" +
+            "<div class='secret-owner'>" + escapeHtml(player.name) + "の SECRET MISSION</div>" +
+            "<p class='secret-content'>本人だけが<br>見てください</p>" +
+            "<button class='primary-btn' type='button' data-action='secret-reveal'>表示する</button>" +
+          "</div>" +
+          "<p class='privacy-note'>ほかの人は画面を見ないでね</p>";
+      } else if (hjDraft.secretMode === "revealed") {
+        card =
+          "<div class='secret-card'>" +
+            "<div class='secret-owner'>" + escapeHtml(player.name) + "の SECRET MISSION</div>" +
+            "<p class='secret-content'>" + escapeHtml(hjDraft.missions[player.id]) + "</p>" +
+            "<button class='primary-btn' type='button' data-action='secret-hide'>覚えたら隠す</button>" +
+          "</div>";
+      } else {
+        var isLast = index === state.players.length - 1;
+        card =
+          "<div class='secret-card'>" +
+            "<div class='secret-owner'>ミッションを隠しました</div>" +
+            "<p class='secret-content'>" +
+              (isLast ? "全員への配布が<br>終わりました" : "スマホを<br>" + escapeHtml(state.players[index + 1].name) + "へ") +
+            "</p>" +
+            "<button class='primary-btn' type='button' data-action='secret-next'>" +
+              (isLast ? "ゲームをはじめる" : "次の人へ") +
+            "</button>" +
+          "</div>";
+      }
+      container.innerHTML = header +
+        "<p class='page-lead'>スマホを順番に回して、1人ずつ確認します。</p>" +
+        "<div class='progress-dots' aria-label='" + (index + 1) + "人目'>" + dots + "</div>" +
+        card;
+    }
+
+    function roleAwardBlock(role, featured) {
+      return "<div class='role-card' data-role-block='" + role.id + "'>" +
+        "<div class='role-top'><div><div class='role-name'>" + escapeHtml(role.name) + "</div>" +
+        "<p class='role-desc'>" + escapeHtml(role.desc) + "</p></div>" +
+        "<span class='point-pill" + (role.extra ? " omake" : "") + "'>" +
+          (role.extra ? "おまけ +1" : "+" + role.points + " pt") + "</span></div>" +
+        (featured ? "<span class='tag'>今回の注目役</span>" : "") +
+        "<div class='role-people' aria-label='" + escapeHtml(role.name) + "の達成者'>" +
+          state.players.map(function (player) {
+            return "<label class='role-person'><input type='checkbox' name='role_" + role.id +
+              "' value='" + player.id + "'><span>" + escapeHtml(player.name) + "</span></label>";
+          }).join("") +
+        "</div></div>";
+    }
+
+    function playerOptions(includeBlank, selectedId) {
+      var html = includeBlank ? "<option value=''>選択してください</option>" : "";
+      state.players.forEach(function (player) {
+        html += "<option value='" + player.id + "'" + (player.id === selectedId ? " selected" : "") + ">" +
+          escapeHtml(player.name) + "</option>";
+      });
+      return html;
+    }
+
+    function renderHjResult(container, header) {
+      var featured = hjDraft.roleIds.map(function (id) { return roleById(id); });
+      var others = ROLES.filter(function (role) { return hjDraft.roleIds.indexOf(role.id) === -1; });
+      container.innerHTML = header +
+        "<p class='page-lead'>順位と達成者を選びます。役は該当する人をタップしてください。</p>" +
+        "<form id='hjResultForm'>" +
+          "<div class='card'>" +
+            "<label class='field'><span class='field-label'>1位（+3 pt）</span>" +
+              "<select id='hjFirst' required>" + playerOptions(true, "") + "</select></label>" +
+            "<label class='field'><span class='field-label'>2位（+1 pt）</span>" +
+              "<select id='hjSecond' required>" + playerOptions(true, "") + "</select></label>" +
+          "</div>" +
+          "<h2 class='section-label'>獲得した非公式役</h2>" +
+          featured.map(function (role) { return roleAwardBlock(role, true); }).join("") +
+          "<details><summary>役一覧から追加</summary><div class='details-body'>" +
+            others.map(function (role) { return roleAwardBlock(role, false); }).join("") +
+          "</div></details>" +
+          (state.settings.secretMission ?
+            "<div class='card'><h2 class='card-title'>SECRET MISSION 達成者</h2>" +
+              "<div class='choice-grid'>" + renderPlayerChoices("checkbox", "hjMission", "", "green") + "</div></div>" : "") +
+          "<div class='card note-card'>" +
+            "<h2 class='card-title'>今日のことばも残す（任意）</h2>" +
+            "<label class='field'><span class='field-label'>ことば</span><input id='hjWord' type='text' maxlength='40' placeholder='例：すわこ'></label>" +
+            "<label class='field'><span class='field-label'>だれのことば？</span><select id='hjWordSpeaker'>" +
+              "<option value=''>選択しない</option>" + playerOptions(false, "") + "</select></label>" +
+            "<label class='field'><span class='field-label'>ひとことメモ</span><input id='hjWordMemo' type='text' maxlength='100' placeholder='例：湖を見た日に出た'></label>" +
+          "</div>" +
+          "<div class='button-stack'>" +
+            "<button class='primary-btn green' type='submit'>内容を確認する</button>" +
+            "<button class='secondary-btn' type='button' data-action='hj-back-playing'>ゲーム画面へ戻る</button>" +
+          "</div>" +
+        "</form>";
+    }
+
+    function collectHjResult() {
+      var firstId = document.getElementById("hjFirst").value;
+      var secondId = document.getElementById("hjSecond").value;
+      if (!firstId || !secondId) {
+        toast("1位と2位を選んでください");
+        return null;
+      }
+      if (firstId === secondId) {
+        toast("1位と2位は別の人を選んでください");
+        return null;
+      }
+      var roleAwards = [];
+      ROLES.forEach(function (role) {
+        var playerIds = Array.from(document.querySelectorAll("input[name='role_" + role.id + "']:checked"))
+          .map(function (input) { return input.value; });
+        if (playerIds.length) roleAwards.push({ roleId: role.id, playerIds: playerIds });
+      });
+      var missionIds = state.settings.secretMission ?
+        Array.from(document.querySelectorAll("input[name='hjMission']:checked")).map(function (input) { return input.value; }) : [];
+      var word = safeText(document.getElementById("hjWord").value, 40).trim();
+      var wordSpeakerId = document.getElementById("hjWordSpeaker").value;
+      var wordMemo = safeText(document.getElementById("hjWordMemo").value, 100).trim();
+      return {
+        firstId: firstId,
+        secondId: secondId,
+        roleAwards: roleAwards,
+        missionIds: missionIds,
+        word: word,
+        wordSpeakerId: PLAYER_IDS.indexOf(wordSpeakerId) >= 0 ? wordSpeakerId : "",
+        wordMemo: wordMemo
+      };
+    }
+
+    function confirmHjResult(result) {
+      var roleLines = [];
+      result.roleAwards.forEach(function (award) {
+        var role = roleById(award.roleId);
+        award.playerIds.forEach(function (playerId) {
+          roleLines.push(escapeHtml(role.name) + "：" + escapeHtml(playerName(playerId)) + "（+" + role.points + "）");
+        });
+      });
+      var summary =
+        "<p><strong>1位：</strong>" + escapeHtml(playerName(result.firstId)) + "（+3 pt）</p>" +
+        "<p><strong>2位：</strong>" + escapeHtml(playerName(result.secondId)) + "（+1 pt）</p>" +
+        "<p><strong>役：</strong>" + (roleLines.length ? roleLines.join("<br>") : "なし") + "</p>" +
+        (state.settings.secretMission ?
+          "<p><strong>秘密ミッション：</strong>" +
+            (result.missionIds.length ? result.missionIds.map(function (id) {
+              return escapeHtml(playerName(id));
+            }).join("、") : "達成者なし") + "</p>" : "") +
+        (result.word ? "<p><strong>今日のことば：</strong>「" + escapeHtml(result.word) + "」</p>" : "");
+      openModal({
+        title: "この内容で記録しますか？",
+        html: summary,
+        buttons: [
+          {
+            label: "記録する",
+            kind: "primary",
+            action: function () { recordHj(result); }
+          },
+          { label: "選び直す", kind: "secondary" }
+        ]
+      });
+    }
+
+    function recordHj(result) {
+      if (recordLock) return;
+      recordLock = true;
+      var id = uid("hj");
+      var timestamp = new Date().toISOString();
+      var nextState = cloneState(state);
+      var deltas = { p1: 0, p2: 0, p3: 0, p4: 0 };
+      deltas[result.firstId] += 3;
+      deltas[result.secondId] += 1;
+      result.roleAwards.forEach(function (award) {
+        var role = roleById(award.roleId);
+        if (!role) return;
+        award.playerIds.forEach(function (playerId) {
+          deltas[playerId] += role.points;
+        });
+      });
+      result.missionIds.forEach(function (playerId) { deltas[playerId] += 1; });
+      PLAYER_IDS.forEach(function (playerId) {
+        nextState.scores[playerId] += deltas[playerId];
+      });
+
+      var wordIds = [];
+      if (result.word) {
+        var wordId = uid("word");
+        nextState.words.push({
+          id: wordId,
+          date: localDateValue(),
+          word: result.word,
+          memo: result.wordMemo,
+          speakerId: result.wordSpeakerId,
+          source: "hiragana",
+          gameId: id,
+          createdAt: timestamp
+        });
+        wordIds.push(wordId);
+      }
+
+      nextState.hiraganaGames.push({
+        id: id,
+        timestamp: timestamp,
+        featuredRoleIds: hjDraft.roleIds.slice(),
+        firstId: result.firstId,
+        secondId: result.secondId,
+        roleAwards: result.roleAwards,
+        secretMissionEnabled: nextState.settings.secretMission,
+        missions: nextState.settings.secretMission ? Object.assign({}, hjDraft.missions) : {},
+        missionIds: result.missionIds.slice(),
+        wordIds: wordIds.slice()
+      });
+      nextState.lastUndo = {
+        type: "hj",
+        id: id,
+        deltas: deltas,
+        wordIds: wordIds,
+        label: "ひらがじゃん（1位：" + playerName(result.firstId) + "）"
+      };
+      if (!saveCandidate(nextState)) {
+        recordLock = false;
+        return;
+      }
+      hjDraft = newHjDraft();
+      feedback("victory");
+      playStamp("役");
+      renderAll();
+      showScreen("home");
+      recordLock = false;
+      toast("ひらがじゃんを記録しました");
+    }
+
+    function renderWords() {
+      var groups = {};
+      state.words.forEach(function (entry) {
+        var date = safeText(entry.date, 10) || localDateValue(new Date(entry.createdAt));
+        if (!groups[date]) groups[date] = [];
+        groups[date].push(entry);
+      });
+      var dates = Object.keys(groups).sort().reverse();
+      var listHtml = dates.length ? dates.map(function (date) {
+        var entries = groups[date].slice().sort(function (a, b) {
+          return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+        }).map(function (entry) {
+          var speaker = PLAYER_IDS.indexOf(entry.speakerId) >= 0 ? playerName(entry.speakerId) : "";
+          var meta = [];
+          if (speaker) meta.push(speaker);
+          if (entry.memo) meta.push(safeText(entry.memo, 100));
+          return "<div class='word-entry'>" +
+            "<div class='word-entry-top'><div><div class='word-main'>「" + escapeHtml(safeText(entry.word, 40)) + "」</div>" +
+            (meta.length ? "<div class='word-meta'>" + escapeHtml(meta.join("・")) + "</div>" : "") +
+            "</div><button class='mini-delete' type='button' data-delete-word='" + escapeHtml(entry.id) + "' aria-label='" +
+              escapeHtml(entry.word) + "を削除'>×</button></div></div>";
+        }).join("");
+        return "<div class='word-day'><h2 class='word-date'>" + formatDay(date) + "</h2>" + entries + "</div>";
+      }).join("") :
+        "<div class='empty-state'><span class='empty-icon'>✎</span>まだことばはありません。<br>旅のひとことを残してみましょう。</div>";
+
+      document.getElementById("wordsContent").innerHTML =
+        "<p class='eyebrow'>TRAVEL WORDS</p>" +
+        "<h1 class='page-heading' id='wordsTitle'>旅のことば</h1>" +
+        "<p class='page-lead'>ゲームや旅で出会った、忘れたくないことばを日記にします。</p>" +
+        "<form id='wordForm' class='card note-card'>" +
+          "<label class='field'><span class='field-label'>日付</span><input id='wordDate' type='date' required value='" + localDateValue() + "'></label>" +
+          "<label class='field'><span class='field-label'>ことば</span><input id='wordText' type='text' maxlength='40' required placeholder='例：すわこ'></label>" +
+          "<label class='field'><span class='field-label'>だれが言った？（任意）</span><select id='wordSpeaker'>" +
+            "<option value=''>選択しない</option>" + playerOptions(false, "") + "</select></label>" +
+          "<label class='field'><span class='field-label'>ひとことメモ（任意）</span><textarea id='wordMemo' maxlength='100' placeholder='例：湖を見た日に出た'></textarea></label>" +
+          "<button class='primary-btn' type='submit'>ことばを残す</button>" +
+        "</form>" +
+        "<h2 class='section-label'>旅の日記</h2>" +
+        "<div class='card note-card'>" + listHtml + "</div>";
+    }
+
+    function saveWordFromForm() {
+      var date = document.getElementById("wordDate").value;
+      var word = safeText(document.getElementById("wordText").value, 40).trim();
+      var speakerId = document.getElementById("wordSpeaker").value;
+      var memo = safeText(document.getElementById("wordMemo").value, 100).trim();
+      if (!date || !word) {
+        toast("日付とことばを入力してください");
+        return;
+      }
+      var entry = {
+        id: uid("word"),
+        date: date,
+        word: word,
+        memo: memo,
+        speakerId: PLAYER_IDS.indexOf(speakerId) >= 0 ? speakerId : "",
+        source: "manual",
+        gameId: "",
+        createdAt: new Date().toISOString()
+      };
+      var nextState = cloneState(state);
+      nextState.words.push(entry);
+      if (!saveCandidate(nextState)) return;
+      feedback("tap");
+      renderWords();
+      toast("「" + word + "」を旅の手帳に残しました");
+      setTimeout(function () {
+        var input = document.getElementById("wordText");
+        if (input) input.focus();
+      }, 30);
+    }
+
+    function getPersonalStats(playerId) {
+      var result = {
+        wbWins: 0,
+        hjFirsts: 0,
+        hjSeconds: 0,
+        roles: 0,
+        missions: 0,
+        plays: state.wordBasketGames.length + state.hiraganaGames.length
+      };
+      state.wordBasketGames.forEach(function (game) {
+        if (game.winnerId === playerId) result.wbWins += 1;
+      });
+      state.hiraganaGames.forEach(function (game) {
+        if (game.firstId === playerId) result.hjFirsts += 1;
+        if (game.secondId === playerId) result.hjSeconds += 1;
+        (Array.isArray(game.roleAwards) ? game.roleAwards : []).forEach(function (award) {
+          if (Array.isArray(award.playerIds) && award.playerIds.indexOf(playerId) >= 0) result.roles += 1;
+        });
+        if (Array.isArray(game.missionIds) && game.missionIds.indexOf(playerId) >= 0) result.missions += 1;
+      });
+      return result;
+    }
+
+    function renderStats() {
+      var tabs =
+        "<div class='tab-row' role='tablist' aria-label='戦績の表示'>" +
+          "<button class='tab-btn" + (statsTab === "ranking" ? " active" : "") + "' type='button' data-stats-tab='ranking'>総合・個人</button>" +
+          "<button class='tab-btn" + (statsTab === "history" ? " active" : "") + "' type='button' data-stats-tab='history'>履歴</button>" +
+          "<button class='tab-btn" + (statsTab === "final" ? " active" : "") + "' type='button' data-stats-tab='final'>最終結果</button>" +
+        "</div>";
+      var content = statsTab === "history" ? renderHistoryHtml() :
+        statsTab === "final" ? renderFinalHtml() : renderRankingHtml();
+      document.getElementById("statsContent").innerHTML =
+        "<p class='eyebrow'>TRIP RECORD</p>" +
+        "<h1 class='page-heading' id='statsTitle'>戦績</h1>" +
+        "<p class='page-lead'>旅のゲーム記録をまとめて振り返れます。</p>" +
+        tabs + content;
+      if (statsTab === "final" && state.wordBasketGames.length + state.hiraganaGames.length > 0) {
+        addConfetti();
+      }
+    }
+
+    function renderRankingHtml() {
+      var ranks = getRanks();
+      var standings = ranks.map(function (item) {
+        return "<div class='standing-row'>" +
+          "<div class='standing-rank'>" + medal(item.rank) + "</div>" +
+          "<div class='standing-name'>" + escapeHtml(item.player.name) + "</div>" +
+          "<div class='standing-points'>" + item.score + " pt</div></div>";
+      }).join("");
+      var personal = state.players.map(function (player) {
+        var data = getPersonalStats(player.id);
+        return "<div class='card personal-card'><h2 class='personal-name'>" + escapeHtml(player.name) + "</h2>" +
+          "<div class='stat-grid'>" +
+            statCell("総合ポイント", state.scores[player.id] + " pt") +
+            statCell("プレイ回数", data.plays + " 回") +
+            statCell("ワード 1位", data.wbWins + " 回") +
+            statCell("ひらがな 1位", data.hjFirsts + " 回") +
+            statCell("ひらがな 2位", data.hjSeconds + " 回") +
+            statCell("非公式役", data.roles + " 個") +
+            statCell("秘密ミッション", data.missions + " 回") +
+          "</div></div>";
+      }).join("");
+      return "<div class='card'><h2 class='card-title'>総合順位</h2>" + standings + "</div>" +
+        "<h2 class='section-label'>個人成績</h2>" + personal;
+    }
+
+    function statCell(label, value) {
+      return "<div class='stat-cell'><span class='stat-label'>" + escapeHtml(label) + "</span>" +
+        "<span class='stat-number'>" + escapeHtml(value) + "</span></div>";
+    }
+
+    function allHistory() {
+      var items = [];
+      state.wordBasketGames.forEach(function (game) {
+        items.push({ type: "wb", timestamp: game.timestamp, game: game });
+      });
+      state.hiraganaGames.forEach(function (game) {
+        items.push({ type: "hj", timestamp: game.timestamp, game: game });
+      });
+      return items.sort(function (a, b) {
+        return String(b.timestamp || "").localeCompare(String(a.timestamp || ""));
+      });
+    }
+
+    function renderHistoryHtml() {
+      var items = allHistory();
+      if (!items.length) {
+        return "<div class='card empty-state'><span class='empty-icon'>🗒</span>まだゲーム履歴はありません。</div>";
+      }
+      return items.map(function (item) {
+        var game = item.game;
+        if (item.type === "wb") {
+          var achievers = Array.isArray(game.bonusIds) && game.bonusIds.length ?
+            game.bonusIds.map(function (id) { return escapeHtml(playerName(id)); }).join("、") : "なし";
+          return "<article class='history-item'>" +
+            "<div class='history-head'><span class='history-game'>🧺 ワードバスケット</span>" +
+            "<time class='history-date'>" + escapeHtml(formatDateTime(game.timestamp)) + "</time></div>" +
+            "<p class='history-line'><strong>勝者：</strong>" + escapeHtml(playerName(game.winnerId)) + "</p>" +
+            "<p class='history-line'><strong>BONUS：</strong>" + escapeHtml(safeText(game.bonus, 100)) + "</p>" +
+            "<p class='history-line'><strong>達成：</strong>" + achievers + "</p></article>";
+        }
+        var roleText = [];
+        (Array.isArray(game.roleAwards) ? game.roleAwards : []).forEach(function (award) {
+          var role = roleById(award.roleId);
+          if (!role) return;
+          (Array.isArray(award.playerIds) ? award.playerIds : []).forEach(function (playerId) {
+            roleText.push(escapeHtml(role.name) + "（" + escapeHtml(playerName(playerId)) + "）");
+          });
+        });
+        var missions = Array.isArray(game.missionIds) && game.missionIds.length ?
+          game.missionIds.map(function (id) { return escapeHtml(playerName(id)); }).join("、") : "なし";
+        return "<article class='history-item'>" +
+          "<div class='history-head'><span class='history-game'>🍃 ひらがじゃん</span>" +
+          "<time class='history-date'>" + escapeHtml(formatDateTime(game.timestamp)) + "</time></div>" +
+          "<p class='history-line'><strong>1位：</strong>" + escapeHtml(playerName(game.firstId)) +
+            "　<strong>2位：</strong>" + escapeHtml(playerName(game.secondId)) + "</p>" +
+          "<p class='history-line'><strong>役：</strong>" + (roleText.length ? roleText.join("、") : "なし") + "</p>" +
+          (game.secretMissionEnabled ? "<p class='history-line'><strong>SECRET：</strong>" + missions + "</p>" : "") +
+          "</article>";
+      }).join("");
+    }
+
+    function maxNames(metric) {
+      var values = state.players.map(function (player) {
+        return { name: player.name, value: metric(getPersonalStats(player.id)) };
+      });
+      var max = Math.max.apply(null, values.map(function (item) { return item.value; }));
+      if (!max) return "記録なし";
+      return values.filter(function (item) { return item.value === max; })
+        .map(function (item) { return item.name; }).join("・") + "（" + max + "）";
+    }
+
+    function renderFinalHtml() {
+      var ranks = getRanks();
+      var totalGames = state.wordBasketGames.length + state.hiraganaGames.length;
+      var winners = ranks.filter(function (item) { return item.rank === 1; });
+      var winnerText = totalGames ? winners.map(function (item) {
+        return escapeHtml(item.player.name);
+      }).join("・") : "まだ旅の途中";
+      var standings = ranks.map(function (item) {
+        return "<div class='standing-row'>" +
+          "<div class='standing-rank'>" + medal(item.rank) + "</div>" +
+          "<div class='standing-name'>" + escapeHtml(item.player.name) + "</div>" +
+          "<div class='standing-points'>" + item.score + " pt</div></div>";
+      }).join("");
+      return "<div class='final-hero' id='finalHero'>" +
+          "<h2 class='final-title'>ことば旅王 決定！</h2>" +
+          "<div class='final-winner-label'>" + (totalGames ? "ことば旅王" : "GAME STARTを待っています") + "</div>" +
+          "<div class='final-winner'>" + (totalGames ? "🏆 " : "📒 ") + winnerText + "</div>" +
+        "</div>" +
+        "<div class='card' style='margin-top:14px'><h2 class='card-title'>最終順位</h2>" + standings + "</div>" +
+        "<div class='card'><h2 class='card-title'>旅のハイライト</h2><div class='highlight-list'>" +
+          highlightRow("総ゲーム数", totalGames + " ゲーム") +
+          highlightRow("ワードバスケット最多勝", maxNames(function (s) { return s.wbWins; })) +
+          highlightRow("ひらがじゃん最多勝", maxNames(function (s) { return s.hjFirsts; })) +
+          highlightRow("非公式役最多獲得", maxNames(function (s) { return s.roles; })) +
+          highlightRow("SECRET MISSION最多達成", maxNames(function (s) { return s.missions; })) +
+          highlightRow("旅のことば", state.words.length + " 語") +
+        "</div></div>";
+    }
+
+    function highlightRow(label, value) {
+      return "<div class='highlight-row'><span class='highlight-label'>" + escapeHtml(label) + "</span>" +
+        "<span class='highlight-value'>" + escapeHtml(value) + "</span></div>";
+    }
+
+    function addConfetti() {
+      var hero = document.getElementById("finalHero");
+      if (!hero) return;
+      var colors = ["#e85b3c", "#4b9a62", "#5d78b9", "#ffffff", "#8d58a7"];
+      for (var i = 0; i < 18; i += 1) {
+        var piece = document.createElement("span");
+        piece.className = "confetti-piece";
+        piece.style.left = (4 + Math.random() * 92) + "%";
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDelay = (Math.random() * .7) + "s";
+        piece.style.transform = "rotate(" + (Math.random() * 180) + "deg)";
+        hero.appendChild(piece);
+      }
+    }
+
+    function renderSettings() {
+      var names = state.players.map(function (player, index) {
+        return "<label class='field'><span class='field-label'>プレイヤー " + (index + 1) + "</span>" +
+          "<input type='text' maxlength='20' id='name_" + player.id + "' value='" + escapeHtml(player.name) + "'></label>";
+      }).join("");
+      document.getElementById("settingsContent").innerHTML =
+        "<p class='eyebrow'>SETTINGS</p>" +
+        "<h1 class='page-heading' id='settingsTitle'>設定</h1>" +
+        "<p class='page-lead'>家族の名前と、旅手帳の動きを変更できます。</p>" +
+        "<form id='nameForm' class='card'><h2 class='card-title'>プレイヤー名</h2>" + names +
+          "<button class='primary-btn' type='submit'>名前を保存</button></form>" +
+        "<div class='card'><h2 class='card-title'>ゲーム設定</h2>" +
+          settingToggle("秘密ミッション", "ひらがじゃん開始時に1人ずつ配布", "secretMission", state.settings.secretMission) +
+          settingToggle("効果音", "端末内で短い音を生成", "sound", state.settings.sound) +
+          settingToggle("振動", "対応端末のみ。iPhoneでは動かない場合あり", "vibration", state.settings.vibration) +
+        "</div>" +
+        "<div class='card'><h2 class='card-title'>バックアップ</h2>" +
+          "<p class='small muted'>この端末だけに保存されるため、旅行中に一度書き出しておくと安心です。</p>" +
+          "<div class='button-stack'>" +
+            "<button class='primary-btn' type='button' data-action='export-download'>JSONファイルを書き出す</button>" +
+            "<button class='secondary-btn' type='button' data-action='export-copy'>JSONをコピー</button>" +
+            "<label class='secondary-btn center' for='importFile' style='display:block'>JSONファイルから復元</label>" +
+            "<input class='sr-only' id='importFile' type='file' accept='application/json,.json'>" +
+          "</div>" +
+          "<details><summary>テキストでバックアップ・復元</summary><div class='details-body'>" +
+            "<textarea id='backupText' class='backup-text' aria-label='バックアップJSON'></textarea>" +
+            "<div class='button-row'><button class='secondary-btn' type='button' data-action='fill-backup'>現在データを表示</button>" +
+            "<button class='primary-btn' type='button' data-action='import-text'>このJSONを復元</button></div>" +
+          "</div></details>" +
+        "</div>" +
+        (state.lastUndo ?
+          "<div class='card undo-card'><h2 class='card-title'>直前のゲーム</h2><p>" +
+            escapeHtml(state.lastUndo.label || "直前の記録") + "</p>" +
+            "<button class='ghost-btn' type='button' data-action='undo'>直前の記録を取り消す</button></div>" : "") +
+        "<div class='card'><h2 class='card-title'>旅行データ</h2>" +
+          "<button class='danger-btn' type='button' data-action='reset-data'>旅行データをリセット</button>" +
+          "<p class='small muted center'>2回確認してから消去します</p></div>" +
+        "<p class='center small muted'>ことば旅手帳 v0.1 ・ 完全オフライン</p>";
+    }
+
+    function settingToggle(label, help, key, checked) {
+      return "<div class='setting-row'><div class='setting-copy'><span class='setting-name'>" + escapeHtml(label) + "</span>" +
+        "<span class='setting-help'>" + escapeHtml(help) + "</span></div>" +
+        "<label class='switch'><input type='checkbox' data-setting='" + key + "'" + (checked ? " checked" : "") +
+        " aria-label='" + escapeHtml(label) + "'><span></span></label></div>";
+    }
+
+    function renderAll() {
+      renderHome();
+      renderWb();
+      renderHj();
+      renderWords();
+      renderStats();
+      renderSettings();
+      renderWelcome();
+    }
+
+    function renderWelcome() {
+      var backdrop = document.getElementById("welcomeBackdrop");
+      document.getElementById("welcomePeople").innerHTML = state.players.map(function (player) {
+        return "<span>" + escapeHtml(player.name) + "</span>";
+      }).join("");
+      if (!state.initialized) {
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+      } else {
+        backdrop.classList.remove("open");
+        backdrop.setAttribute("aria-hidden", "true");
+      }
+    }
+
+    function showScreen(name, push) {
+      var valid = ["home", "wb", "hj", "words", "stats", "settings"];
+      if (valid.indexOf(name) === -1) name = "home";
+      currentScreen = name;
+      document.querySelectorAll(".screen").forEach(function (screen) {
+        screen.classList.toggle("active", screen.dataset.screen === name);
+      });
+      document.querySelectorAll(".nav-btn").forEach(function (button) {
+        button.classList.toggle("active", button.dataset.nav === name ||
+          (name === "settings" && button.dataset.nav === ""));
+      });
+      if (name === "wb") renderWb();
+      if (name === "hj") renderHj();
+      if (name === "words") renderWords();
+      if (name === "stats") renderStats();
+      if (name === "settings") renderSettings();
+      window.scrollTo(0, 0);
+      if (push !== false) {
+        try {
+          window.history.pushState({ screen: name }, "");
+        } catch (error) {}
+      }
+    }
+
+    function undoLastRecord() {
+      if (!state.lastUndo) {
+        toast("取り消せる記録はありません");
+        return;
+      }
+      var undo = state.lastUndo;
+      openModal({
+        title: "直前の記録を取り消しますか？",
+        html: "<p>" + escapeHtml(undo.label || "直前のゲーム") + "</p><p class='small muted'>加算されたポイントと、このゲームから登録したことばを元に戻します。</p>",
+        buttons: [
+          {
+            label: "取り消す",
+            kind: "danger",
+            action: function () {
+              var nextState = cloneState(state);
+              PLAYER_IDS.forEach(function (playerId) {
+                var delta = finiteNonNegative(isObject(undo.deltas) ? undo.deltas[playerId] : 0);
+                nextState.scores[playerId] = Math.max(0, nextState.scores[playerId] - delta);
+              });
+              if (undo.type === "wb") {
+                nextState.wordBasketGames = nextState.wordBasketGames.filter(function (game) { return game.id !== undo.id; });
+              } else if (undo.type === "hj") {
+                nextState.hiraganaGames = nextState.hiraganaGames.filter(function (game) { return game.id !== undo.id; });
+              }
+              var wordIds = Array.isArray(undo.wordIds) ? undo.wordIds : [];
+              nextState.words = nextState.words.filter(function (entry) { return wordIds.indexOf(entry.id) === -1; });
+              nextState.lastUndo = null;
+              nextState.scores = calculateScores(nextState.wordBasketGames, nextState.hiraganaGames);
+              if (!saveCandidate(nextState)) return;
+              renderAll();
+              feedback("tap");
+              toast("直前の記録を取り消しました");
+            }
+          },
+          { label: "やめる", kind: "secondary" }
+        ]
+      });
+    }
+
+    function exportJson() {
+      return JSON.stringify(state, null, 2);
+    }
+
+    function downloadBackup() {
+      try {
+        var blob = new Blob([exportJson()], { type: "application/json;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = "kotoba_tabi_techo_backup_" + localDateValue().replace(/-/g, "") + ".json";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        toast("バックアップを書き出しました");
+      } catch (error) {
+        var textarea = document.getElementById("backupText");
+        if (textarea) {
+          textarea.value = exportJson();
+          textarea.focus();
+          textarea.select();
+        }
+        toast("JSONを表示しました。コピーして保存してください");
+      }
+    }
+
+    function copyBackup() {
+      var json = exportJson();
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(json).then(function () {
+          toast("JSONをコピーしました");
+        }).catch(function () {
+          fallbackCopy(json);
+        });
+      } else {
+        fallbackCopy(json);
+      }
+    }
+
+    function fallbackCopy(json) {
+      var textarea = document.getElementById("backupText");
+      if (!textarea) return;
+      textarea.value = json;
+      textarea.focus();
+      textarea.select();
+      try {
+        var copied = document.execCommand("copy");
+        toast(copied ? "JSONをコピーしました" : "JSONを選択しました。コピーしてください");
+      } catch (error) {
+        toast("JSONを選択しました。コピーしてください");
+      }
+    }
+
+    function validateImportedData(raw) {
+      if (!isObject(raw)) throw new Error("JSONの形式が正しくありません");
+      if (raw.version !== "0.1") {
+        throw new Error("対応していないバックアップのバージョンです");
+      }
+      if (!Array.isArray(raw.players) || raw.players.length !== 4) {
+        throw new Error("4人分のプレイヤーデータがありません");
+      }
+      var validPlayers = raw.players.every(function (player, index) {
+        return isObject(player) && player.id === PLAYER_IDS[index] &&
+          typeof player.name === "string" && player.name.trim().length > 0 && player.name.length <= 20;
+      });
+      if (!validPlayers) throw new Error("プレイヤーデータが壊れています");
+      if (!isObject(raw.scores) || !Array.isArray(raw.wordBasketGames) ||
+          !Array.isArray(raw.hiraganaGames) || !Array.isArray(raw.words)) {
+        throw new Error("ことば旅手帳のバックアップではありません");
+      }
+      if (raw.wordBasketGames.length > 5000 || raw.hiraganaGames.length > 5000 || raw.words.length > 10000) {
+        throw new Error("バックアップの件数が多すぎます");
+      }
+      var imported = sanitizeState(raw);
+      if (imported.wordBasketGames.length !== raw.wordBasketGames.length ||
+          imported.hiraganaGames.length !== raw.hiraganaGames.length ||
+          imported.words.length !== raw.words.length) {
+        throw new Error("履歴データが壊れています");
+      }
+      var ids = imported.wordBasketGames.concat(imported.hiraganaGames).map(function (game) { return game.id; });
+      if (new Set(ids).size !== ids.length) throw new Error("ゲーム履歴が重複しています");
+      var wordIds = imported.words.map(function (entry) { return entry.id; });
+      if (new Set(wordIds).size !== wordIds.length) throw new Error("ことば履歴が重複しています");
+      return imported;
+    }
+
+    function askImport(raw) {
+      var imported;
+      try {
+        imported = validateImportedData(raw);
+      } catch (error) {
+        toast(error.message || "JSONを読み込めませんでした");
+        return;
+      }
+      openModal({
+        title: "バックアップから復元しますか？",
+        html: "<p>現在のデータは、読み込んだバックアップで置き換わります。</p>" +
+          "<p class='small muted'>バックアップ更新日：" + escapeHtml(formatDateTime(imported.updatedAt)) + "</p>",
+        buttons: [
+          {
+            label: "復元する",
+            kind: "danger",
+            action: function () {
+              imported.initialized = true;
+              if (!saveCandidate(imported)) return;
+              wbDraft = newWbDraft();
+              hjDraft = newHjDraft();
+              renderAll();
+              showScreen("home");
+              toast("バックアップを復元しました");
+            }
+          },
+          { label: "やめる", kind: "secondary" }
+        ]
+      });
+    }
+
+    function resetDataStepOne() {
+      openModal({
+        title: "旅行データをリセット？",
+        html: "<p>総合ポイント、ゲーム履歴、旅のことば、設定がすべて消えます。</p><p><strong>まだ削除はされません。</strong></p>",
+        buttons: [
+          {
+            label: "次の確認へ",
+            kind: "danger",
+            action: function () {
+              setTimeout(resetDataStepTwo, 80);
+            }
+          },
+          { label: "やめる", kind: "secondary" }
+        ]
+      });
+    }
+
+    function resetDataStepTwo() {
+      openModal({
+        title: "本当にすべて消しますか？",
+        html: "<p>この操作は元に戻せません。必要なら先にJSONを書き出してください。</p>",
+        buttons: [
+          {
+            label: "すべて消して新しい旅を始める",
+            kind: "danger",
+            action: function () {
+              var freshState = defaultState();
+              freshState.initialized = true;
+              if (!saveCandidate(freshState)) return;
+              wbDraft = newWbDraft();
+              hjDraft = newHjDraft();
+              renderAll();
+              showScreen("home");
+              toast("旅行データをリセットしました");
+            }
+          },
+          { label: "消さない", kind: "secondary" }
+        ]
+      });
+    }
+
+    document.addEventListener("click", function (event) {
+      if (Date.now() < clickShieldUntil && !event.target.closest("#modalBackdrop")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      var nav = event.target.closest("[data-nav]");
+      if (nav) {
+        feedback("tap");
+        showScreen(nav.dataset.nav);
+        return;
+      }
+
+      var actionButton = event.target.closest("[data-action]");
+      if (!actionButton) return;
+      var action = actionButton.dataset.action;
+
+      if (action === "wb-start") {
+        wbDraft.phase = "playing";
+        feedback("tap");
+        renderWb();
+      } else if (action === "wb-finish") {
+        wbDraft.phase = "result";
+        feedback("tap");
+        renderWb();
+      } else if (action === "wb-back-playing") {
+        wbDraft.phase = "playing";
+        renderWb();
+      } else if (action === "hj-start") {
+        hjDraft.phase = state.settings.secretMission ? "secret" : "playing";
+        hjDraft.secretStep = 0;
+        hjDraft.secretMode = "hidden";
+        feedback("tap");
+        renderHj();
+      } else if (action === "secret-reveal") {
+        hjDraft.secretMode = "revealed";
+        feedback("tap");
+        renderHj();
+      } else if (action === "secret-hide") {
+        hjDraft.secretMode = "pass";
+        renderHj();
+      } else if (action === "secret-next") {
+        if (hjDraft.secretStep >= state.players.length - 1) {
+          hjDraft.phase = "playing";
+        } else {
+          hjDraft.secretStep += 1;
+          hjDraft.secretMode = "hidden";
+        }
+        feedback("tap");
+        renderHj();
+      } else if (action === "hj-finish") {
+        hjDraft.phase = "result";
+        feedback("tap");
+        renderHj();
+      } else if (action === "hj-back-playing") {
+        hjDraft.phase = "playing";
+        renderHj();
+      } else if (action === "undo") {
+        undoLastRecord();
+      } else if (action === "export-download") {
+        downloadBackup();
+      } else if (action === "export-copy") {
+        copyBackup();
+      } else if (action === "fill-backup") {
+        var backupText = document.getElementById("backupText");
+        backupText.value = exportJson();
+        backupText.focus();
+        backupText.select();
+        toast("現在のJSONを表示しました");
+      } else if (action === "import-text") {
+        var text = document.getElementById("backupText").value.trim();
+        if (!text) {
+          toast("JSONを貼り付けてください");
+          return;
+        }
+        try {
+          askImport(JSON.parse(text));
+        } catch (error) {
+          toast("JSONの書式が正しくありません");
+        }
+      } else if (action === "reset-data") {
+        resetDataStepOne();
+      }
+    });
+
+    document.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (event.target.id === "wbResultForm") {
+        confirmWbResult();
+      } else if (event.target.id === "hjResultForm") {
+        var result = collectHjResult();
+        if (result) confirmHjResult(result);
+      } else if (event.target.id === "wordForm") {
+        saveWordFromForm();
+      } else if (event.target.id === "nameForm") {
+        var names = PLAYER_IDS.map(function (id) {
+          return safeText(document.getElementById("name_" + id).value, 20).trim();
+        });
+        if (names.some(function (name) { return !name; })) {
+          toast("4人の名前を入力してください");
+          return;
+        }
+        var nextState = cloneState(state);
+        nextState.players.forEach(function (player, index) { player.name = names[index]; });
+        if (!saveCandidate(nextState)) return;
+        renderAll();
+        feedback("tap");
+        toast("プレイヤー名を保存しました");
+      }
+    });
+
+    document.addEventListener("change", function (event) {
+      var setting = event.target.dataset.setting;
+      if (setting && Object.prototype.hasOwnProperty.call(state.settings, setting)) {
+        var nextState = cloneState(state);
+        nextState.settings[setting] = Boolean(event.target.checked);
+        if (!saveCandidate(nextState)) {
+          event.target.checked = state.settings[setting];
+          return;
+        }
+        if (setting === "sound" && event.target.checked) feedback("tap");
+        toast("設定を保存しました");
+        return;
+      }
+      if (event.target.id === "importFile" && event.target.files && event.target.files[0]) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            askImport(JSON.parse(String(reader.result || "")));
+          } catch (error) {
+            toast("JSONファイルを読み込めませんでした");
+          }
+          event.target.value = "";
+        };
+        reader.onerror = function () {
+          toast("ファイルを読み込めませんでした");
+          event.target.value = "";
+        };
+        reader.readAsText(event.target.files[0], "utf-8");
+      }
+    });
+
+    document.addEventListener("click", function (event) {
+      var deleteButton = event.target.closest("[data-delete-word]");
+      if (!deleteButton) return;
+      var id = deleteButton.dataset.deleteWord;
+      var entry = state.words.find(function (word) { return word.id === id; });
+      if (!entry) return;
+      openModal({
+        title: "このことばを削除しますか？",
+        html: "<p>「" + escapeHtml(entry.word) + "」</p>",
+        buttons: [
+          {
+            label: "削除する",
+            kind: "danger",
+            action: function () {
+              var nextState = cloneState(state);
+              nextState.words = nextState.words.filter(function (word) { return word.id !== id; });
+              if (nextState.lastUndo && Array.isArray(nextState.lastUndo.wordIds)) {
+                nextState.lastUndo.wordIds = nextState.lastUndo.wordIds.filter(function (wordId) { return wordId !== id; });
+              }
+              if (!saveCandidate(nextState)) return;
+              renderWords();
+              renderStats();
+              toast("ことばを削除しました");
+            }
+          },
+          { label: "やめる", kind: "secondary" }
+        ]
+      });
+    });
+
+    document.addEventListener("click", function (event) {
+      var tab = event.target.closest("[data-stats-tab]");
+      if (!tab) return;
+      statsTab = tab.dataset.statsTab;
+      feedback("tap");
+      renderStats();
+    });
+
+    document.getElementById("helpButton").addEventListener("click", showHelp);
+    document.getElementById("startJourneyButton").addEventListener("click", function () {
+      var nextState = cloneState(state);
+      nextState.initialized = true;
+      if (!saveCandidate(nextState)) return;
+      renderWelcome();
+      feedback("victory");
+      toast("旅をはじめましょう！");
+    });
+
+    document.getElementById("modalBackdrop").addEventListener("click", function (event) {
+      if (event.target === event.currentTarget) closeModal();
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && document.getElementById("modalBackdrop").classList.contains("open")) {
+        closeModal();
+      }
+    });
+
+    window.addEventListener("popstate", function (event) {
+      var screen = event.state && event.state.screen ? event.state.screen : "home";
+      showScreen(screen, false);
+    });
+
+    window.addEventListener("storage", function (event) {
+      if (event.key === STORAGE_KEY && event.newValue) {
+        try {
+          state = sanitizeState(JSON.parse(event.newValue));
+          renderAll();
+          toast("別の画面で更新されたデータを反映しました");
+        } catch (error) {}
+      }
+    });
+
+    try {
+      window.history.replaceState({ screen: "home" }, "");
+    } catch (error) {}
+
+    renderAll();
+    showScreen("home", false);
+
+    Object.defineProperty(window, "__KOTOBA_TABI_TECHO_TEST__", {
+      value: {
+        getState: function () { return JSON.parse(JSON.stringify(state)); },
+        setState: function (next) {
+          state = sanitizeState(next);
+          saveState();
+          renderAll();
+        },
+        defaultState: defaultState,
+        roles: ROLES.slice()
+      },
+      enumerable: false
+    });
+  }());
+  </script>
+</body>
+</html>
